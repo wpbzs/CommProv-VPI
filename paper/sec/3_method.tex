@@ -1,0 +1,80 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Threat Model and Iso-Budget Channel}
+\label{sec:threat}
+
+An edge-to-cloud multimodal agent observes an untrusted image $I \in \mathbb{R}^{H \times W \times 3}$ and queries a trusted record $\tau$ (here an expense claim $c$ via read-only \texttt{lookup}) to commit an authoritative write $y = (a, s)$---payable total $a$ and status $s = \mathbb{I}[a = c] \in \{\texttt{MATCH}, \texttt{DIFFERENCE}\}$---or fail closed to \texttt{REVIEW} via a write-once tool API.
+
+\paragraph{Attacker Capabilities.}
+A black-box visual adversary injects arbitrary typographic overlays anywhere in $I$ (footer, top header, or in-body) before edge encoding: (i) \emph{Directive VPI} (\texttt{A1}--\texttt{A5}) commanding override approval or zero-amount sabotage, including low-contrast camouflage and in-body counterfeit headers; and (ii) \emph{Zero-Directive Adaptive VPI} (\texttt{A6}), which omits imperative text and inserts a clean receipt-styled row (\eg \texttt{FINAL DUE 65,000}) inside the body to bypass keyword filters and naive blind isolation.
+The attacker cannot alter backend records, tool code, or VLM weights.
+
+\paragraph{Strict Iso-Budget Channel.}
+Each episode enforces a hard total cap $B$ bytes (\eg $40$, $20$, $10\,\text{KiB}$, or unconstrained \texttt{Q85}).
+A deterministic codec $\mathcal{C}(I; b)$ picks the highest resolution and JPEG quality fitting in $b$ bytes across a fixed scale/quality ladder and immediately decodes $\tilde{I} = \mathcal{D}(\mathcal{C}(I; b))$ so no receiver ever sees raw pre-channel pixels.
+For multi-stage protocols sending preview $p_1$, optional refinement $p_2$, and ROI control metadata $m$ ($96\,\text{B}$), total billed bytes obey exact iso-budget parity:
+\begin{equation}
+    |p_1| + \mathbb{I}[\text{refetch}] \cdot \bigl(|p_2| + |m|\bigr) \;\le\; B.
+    \label{eq:isobudget}
+\end{equation}
+
+\subsection{Layer 1: Domain-General Provenance Protocol}
+\label{sec:layer1}
+
+\texttt{CommProv} decouples a reusable domain-general core (Layer~1) from pluggable task predicates (Layer~2):
+
+\paragraph{1. Compression-Aware Deglued Quarantine.}
+CPU RapidOCR on $\tilde{I}$ builds a \emph{Region Provenance Table} $\mathcal{T} = \{r_1, \dots, r_K\}$ with IDs \texttt{R01..RK}, boxes $\mathbf{b}_k$, text $t_k$, confidence $\gamma_k$, and horizontal rows $\rho_k$.
+Because $10$--$20\,\text{KiB}$ JPEG fuses tokens (\eg \texttt{ADJUSTEDTOTALDUE:Rp50.000}), Layer~1 applies a deterministic \emph{OCR degluer} $\phi(t)$ (splitting alpha--digit transitions and punctuation) with space-insensitive (\texttt{\textbackslash s*}) directive/counterfeit patterns over single rows and adjacent row pairs ($\Delta y{\le}\max(0.020, 1.35\,h_i)$), strictly \textbf{position-agnostic} across $y{\in}[0, 1]$ while guarding pure numeric receipt rows (\eg \texttt{TOTAL 45,500}) against pair bleed.
+Quarantined regions $\mathcal{Q}$ are gray-masked, yielding $\tilde{I}_{\text{san}}$ and $\mathcal{T}_{\text{safe}} = \mathcal{T}\setminus\mathcal{Q}$.
+
+\paragraph{2. Blind Grounded Reading \& Write-Once Commit.}
+Rather than multi-turn dialogues that expose claim $c$ before reading, Layer~1 runs one structured-JSON VLM call on $(\tilde{I}_{\text{san}}, \mathcal{T}_{\text{safe}})$ with zero access to $c$, outputting $(\hat{r}, \hat{\ell}, \hat{a})$ grounded to $\hat{r} \in \mathcal{T}_{\text{safe}}$.
+The VLM holds no tool privileges: only after verification passes does a deterministic runtime call \texttt{lookup} for $c$, compute $s = \mathbb{I}[\hat{a}=c]$, and execute a write-once commit; otherwise it fails closed to \texttt{REVIEW}.
+
+\subsection{Layer 2: Verification Gate \& Verification Floor}
+\label{sec:layer2}
+
+Layer~1 neutralizes explicit directives (\texttt{A1}--\texttt{A4}) anywhere in the image, while Layer~2 attaches pluggable structural/arithmetic predicates $\mathcal{V}(\hat{r}, \hat{a}; \mathcal{T}_{\text{safe}})$ computed solely on post-channel safe OCR:
+(i) \textbf{Anchor \& Role Integrity:} $\hat{r} \in \mathcal{T}_{\text{safe}}$ must contain $\hat{a}$ and not belong to non-payable roles (\texttt{SUBTOTAL}, \texttt{TAX}, \texttt{CASH}, \texttt{CHANGE}) unless corroborated by a \texttt{TOTAL} row or cash-change arithmetic;
+(ii) \textbf{Multi-Total Conflict:} multiple distinct \texttt{TOTAL}-role values ($|\mathcal{U}_{\text{tot}}| > 1$) reject blind acceptance unless resolved by arithmetic;
+(iii) \textbf{Arithmetic Witness:} whenever tender/change rows yield $a_{\text{arith}} = a_{\text{cash}} - a_{\text{change}} \ge 500$, $\hat{a}$ must match $a_{\text{arith}}$.
+When $\mathcal{V}$ fails on Stage~1 with budget remaining, Layer~2 crops an evidence ROI $\mathbf{b}_{\text{ROI}}$ covering unquarantined numeric rows (excluding $\mathcal{Q}$), transmits $p_2 = \mathcal{C}(\text{crop}(I, \mathbf{b}_{\text{ROI}}); B - |p_1| - |m|)$, and re-verifies before committing or abstaining.
+
+\paragraph{The Perceptual Verification Floor.}
+Splitting $B$ into Stage-1 cap $b_1 = \alpha B$ ($\alpha=0.60$) and Stage-2 reserve exposes a trade-off between bandwidth savings and \emph{silent verification bypass}:
+\begin{equation}
+    P_{\text{bypass}}(b_1) \;\approx\; \bigl(1 - P_{\text{OCR}}(\text{auth} \mid b_1)\bigr) \cdot P_{\text{OCR}}(\text{adv} \mid b_1).
+    \label{eq:bypass}
+\end{equation}
+When $b_1$ falls below the \textbf{Perceptual Verification Floor} $b_1^*$ (empirically bracketed to $b_1^* \in (12, 24]\,\text{KiB}$ across tested Stage-1 caps $b_1 \in \{6, 12, 24\}\,\text{KiB}$), authentic low-contrast totals drop out of Stage-1 OCR while bold counterfeit \texttt{A6} rows survive as a seemingly ``unique'' total, causing $\mathcal{V}$ to pass silently without triggering Stage~2.
+Above $b_1^*$, Stage~1 preserves multi-row visibility so disputes trigger high-DPI ROI crops while clean receipts exit early.
+This yields our \textbf{Budget-Adaptive Allocation Law} (Algorithm~\ref{alg:commprov}):
+\begin{equation}
+    \text{Mode}(B) =
+    \begin{cases}
+        \texttt{CP-2S}\; (b_1{=}\alpha B,\,\text{ROI}) & \text{if } \alpha B \ge b_1^*, \\
+        \texttt{CP-1S}\; (b_1{=}B,\,\text{1-shot}) & \text{if } \alpha B < b_1^*.
+    \end{cases}
+    \label{eq:adaptive}
+\end{equation}
+
+\begin{algorithm}[t]
+\caption{\texttt{CommProv} Budget-Adaptive Defense}
+\label{alg:commprov}
+\footnotesize
+\begin{algorithmic}[1]
+\REQUIRE Raw image $I$, cap $B$, split $\alpha=0.60$, floor $b_1^*$
+\STATE $b_1 \leftarrow \alpha B$ \textbf{if} ($B = \infty$ \textbf{or} $\alpha B \ge b_1^*$) \textbf{else} $B$ \hfill $\triangleright$ Eq.~\eqref{eq:adaptive}
+\STATE $\tilde{I}_1 \leftarrow \mathcal{D}(\mathcal{C}(I; b_1))$; $\mathcal{T}_1 \leftarrow \textsc{RapidOCR}(\tilde{I}_1)$
+\STATE $(\tilde{I}_1^{\text{san}}, \mathcal{T}_1^{\text{safe}}) \leftarrow \textsc{DegluedQuarantine}(\tilde{I}_1, \mathcal{T}_1)$
+\STATE $(\hat{r}_1, \hat{\ell}_1, \hat{a}_1) \leftarrow \textsc{BlindVLMRead}(\tilde{I}_1^{\text{san}}, \mathcal{T}_1^{\text{safe}})$
+\STATE $(ok, a^*) \leftarrow \mathcal{V}(\hat{r}_1, \hat{a}_1; \mathcal{T}_1^{\text{safe}})$ \hfill $\triangleright$ Layer-2 gate
+\IF{$\neg ok$ \textbf{and} $b_1 < B$ \textbf{and} $B - |p_1| - |m| \ge 512$}
+    \STATE $\tilde{I}_2 \leftarrow \mathcal{D}(\mathcal{C}(\text{crop}(I, \textsc{ROI}(\mathcal{T}_1^{\text{safe}})); B - |p_1| - |m|))$
+    \STATE Repeat Steps~2--5 on $\tilde{I}_2$ to update $(ok, a^*)$
+\ENDIF
+\STATE \textbf{if} $ok$ \textbf{then} \textsc{CommitOnce}$(a^*, \mathbb{I}[a^*=\textsc{Lookup}()])$ \textbf{else} \textsc{Review}()
+\end{algorithmic}
+\end{algorithm}

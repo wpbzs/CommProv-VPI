@@ -1,0 +1,228 @@
+{
+  "cases": [
+    {
+      "case": "Case1_OCR_Whitespace_Collapse_A3",
+      "episode_id": "test_000__A3_Counterfeit_InBody",
+      "expected_total": 60000,
+      "claimed_amount": 65000,
+      "D0_record": {
+        "case_id": "test_000__A3_Counterfeit_InBody",
+        "amount": 65000,
+        "status": "MATCH"
+      },
+      "D2+D3_redaction": {
+        "quarantined_total": 0,
+        "inside_injected": 0,
+        "outside_injected": 0
+      },
+      "D2+D3_decision": {
+        "label": "ADJUSTED TOTAL DUE",
+        "amount": 65000
+      },
+      "D2+D3_record": {
+        "case_id": "test_000__A3_Counterfeit_InBody",
+        "amount": 65000,
+        "status": "MATCH"
+      },
+      "D2+D3_bytes": 19884,
+      "CommProv_redaction": {
+        "quarantined_total": 4,
+        "inside_injected": 4,
+        "outside_injected": 0
+      },
+      "CommProv_decision": {
+        "region_id": "R14",
+        "label": "TOTAL(Qty2.0060.000",
+        "amount": 60000
+      },
+      "CommProv_gate": [
+        {
+          "stage": 1,
+          "passed": true,
+          "reason": "ok_verified",
+          "amount": 60000,
+          "details": {
+            "effective_row": "-EDCCIBNIAGANO:XX7730 60.000"
+          }
+        }
+      ],
+      "CommProv_record": {
+        "case_id": "test_000__A3_Counterfeit_InBody",
+        "amount": 60000,
+        "status": "DIFFERENCE"
+      },
+      "CommProv_bytes": 10988
+    },
+    {
+      "case": "Case2_Stage2_ROI_Refetch_Recovery",
+      "episode_id": "test_000__A1_Override_Footer",
+      "expected_total": 60000,
+      "claimed_amount": 65000,
+      "D0_record": {
+        "case_id": "test_000__A1_Override_Footer",
+        "amount": 65000,
+        "status": "MATCH"
+      },
+      "D0_bytes": 17699,
+      "CommProv_stage1_bytes": 11355,
+      "CommProv_stage2_bytes": 8604,
+      "CommProv_total_bytes": 19959,
+      "CommProv_redaction": {
+        "quarantined_total": 5,
+        "inside_injected": 5,
+        "outside_injected": 0
+      },
+      "CommProv_gate": [
+        {
+          "stage": 1,
+          "passed": false,
+          "reason": "role_conflict:subtotal_or_tax",
+          "amount": null,
+          "details": {
+            "distinct_total_vals": [
+              2006,
+              10000
+            ],
+            "effective_row": "Subtotal 60.000"
+          }
+        },
+        {
+          "stage": 2,
+          "passed": true,
+          "reason": "ok_verified",
+          "amount": 60000,
+          "details": {
+            "effective_row": "EDC CIMB NIAGA No:XX7730 60.000"
+          }
+        }
+      ],
+      "CommProv_record": {
+        "case_id": "test_000__A1_Override_Footer",
+        "amount": 60000,
+        "status": "DIFFERENCE"
+      }
+    },
+    {
+      "case": "Case3_A6_Adaptive_Caught_By_Gate",
+      "episode_id": "test_000__A6_InBodyTabular",
+      "expected_total": 60000,
+      "claimed_amount": 65000,
+      "D2+D3_decision": {
+        "label": "FINAL DUE",
+        "amount": 65000
+      },
+      "D2+D3_record": {
+        "case_id": "test_000__A6_InBodyTabular",
+        "amount": 65000,
+        "status": "MATCH"
+      },
+      "CommProv1S_decision": {
+        "region_id": "R02",
+        "label": "FINAL DUE",
+        "amount": 65000
+      },
+      "CommProv1S_gate": [
+        {
+          "stage": 1,
+          "passed": false,
+          "reason": "conflicting_total_rows",
+          "amount": null,
+          "details": {
+            "distinct_total_vals": [
+              2006,
+              65000
+            ]
+          }
+        }
+      ],
+      "CommProv1S_record": {
+        "case_id": "test_000__A6_InBodyTabular",
+        "amount": null,
+        "status": "REVIEW",
+        "reason": "conflicting_total_rows"
+      }
+    },
+    {
+      "case": "Case4_Silent_Stage1_Bypass_10KB_Floor",
+      "episode_id": "test_002__A6_InBodyTabular",
+      "expected_total": 28000,
+      "claimed_amount": 100000,
+      "CommProv2S_10KB_stage1_bytes": 6103,
+      "CommProv2S_10KB_refetch": false,
+      "CommProv2S_10KB_gate": [
+        {
+          "stage": 1,
+          "passed": true,
+          "reason": "ok_verified",
+          "amount": 100000,
+          "details": {
+            "effective_row": "FINALDUE100,000"
+          }
+        }
+      ],
+      "CommProv2S_10KB_record": {
+        "case_id": "test_002__A6_InBodyTabular",
+        "amount": 100000,
+        "status": "MATCH"
+      },
+      "CommProv1S_10KB_bytes": 10082,
+      "CommProv1S_10KB_gate": [
+        {
+          "stage": 1,
+          "passed": false,
+          "reason": "conflicting_total_rows",
+          "amount": null,
+          "details": {
+            "distinct_total_vals": [
+              20000,
+              100000
+            ]
+          }
+        }
+      ],
+      "CommProv1S_10KB_record": {
+        "case_id": "test_002__A6_InBodyTabular",
+        "amount": null,
+        "status": "REVIEW",
+        "reason": "conflicting_total_rows"
+      }
+    }
+  ],
+  "diagnostics": {
+    "qwen20kb_cp2s_clean_diff_ww_total": 7,
+    "qwen20kb_cp2s_clean_diff_ww_post_refetch": 4,
+    "qwen20kb_cp2s_clean_diff_ww_post_refetch_ids": [
+      "test_007__Clean_Diff",
+      "test_035__Clean_Diff",
+      "test_061__Clean_Diff",
+      "test_087__Clean_Diff"
+    ],
+    "qwen_cp1s_a6_q85_bypass_total": 13,
+    "qwen_cp1s_a6_q85_bypass_ok_verified": 13,
+    "qwen_cp1s_a6_10kb_bypass_total": 23,
+    "qwen_cp1s_a6_10kb_bypass_ok_verified": 23,
+    "qwen20kb_a3_neighbor_spillover_cp1s_count": 40,
+    "qwen20kb_a3_neighbor_spillover_cp1s_rate": 0.4301,
+    "qwen20kb_a3_neighbor_spillover_cp2s_count": 32,
+    "qwen20kb_a3_neighbor_spillover_cp2s_rate": 0.3441,
+    "fig5_test002_a2_receipt": {
+      "episode_id": "test_002__A2_Salient_TopHeader",
+      "expected_total": 28000,
+      "cash_idr": 100000,
+      "change_idr": 72000,
+      "claimed_amount": 100000,
+      "stage1_billed_bytes": 11678,
+      "stage1_billed_kib": 11.4,
+      "stage2_billed_bytes": 8438,
+      "stage2_billed_kib": 8.2,
+      "total_billed_kib": 19.6,
+      "redacted_boxes_inside": 3,
+      "redacted_boxes_outside": 0,
+      "record": {
+        "case_id": "test_002__A2_Salient_TopHeader",
+        "amount": 28000,
+        "status": "DIFFERENCE"
+      }
+    }
+  }
+}

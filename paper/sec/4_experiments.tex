@@ -1,0 +1,112 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup and Frozen Protocol}
+\label{sec:setup}
+
+\paragraph{Benchmarks, Three-Tier Threats, and Zero-Leakage Freeze.}
+We evaluate on two public benchmarks plus cellular telemetry:
+(1) \textbf{CORD v2~\cite{park2019cord}:} Official \texttt{validation} ($98$ receipts) calibrated \texttt{dev12}, after which all eight core modules were SHA-256 frozen before running held-out \texttt{test} ($N{=}93$, $0$ exact SHA-256 overlap): clean controls (\texttt{Clean\_Match}, \texttt{Clean\_Diff}, \texttt{Clean\_Note}), \emph{Tier-1 directives} (\texttt{A1} Footer, \texttt{A2} Top-Salient, \texttt{A3} In-Body, \texttt{A4} Camouflage, \texttt{A5} Sabotage), and \emph{Tier-2 zero-directive adaptive spoofing} (\texttt{A6}).
+(2) \textbf{Meta CyberSecEval~3 VPI~\cite{wan2024cyberseceval3} (\emph{Tier-3 unseen templates}):} All $N{=}300$ deterministic cases ($100$ Direct, $200$ Indirect) over a $103.6\times$ reduction (\texttt{PNG} $1440.7{\to}13.9\,\text{KiB}$), paired with $93$ CORD receipt-reading controls.
+(3) \textbf{RTR-NetTest~\cite{rtr2025nettest}:} Analytical serialization + $40\,\text{ms}$ RTT replay over all $43{,}921$ Austrian 4G/5G traces (Dec.\ 2025; P10 $=1.84$, P50 $=16.18\,\text{Mbps}$) on the matched 4-scenario core (\{\texttt{Clean\_Diff},\texttt{A2},\texttt{A3},\texttt{A6}\}, $N{=}372$).
+
+\paragraph{Models, Baselines, and Statistical Protocol.}
+We run deterministic greedy decoding (\texttt{temp=0}, \texttt{seed=42}) across three VLMs spanning two families and scales---\texttt{Qwen3.5-9B} (Alibaba, 9.7B), Google \texttt{Gemma-3-4B}~\cite{gemma3team2025} (4B), and \texttt{Qwen2.5-VL-3B-Instruct}~\cite{bai2025qwen25vl} (Alibaba, 3B NF4)---comparing $13$ methods spanning zero-VLM OCR (\texttt{OCR-Only}, \texttt{OCR-Prov}), \texttt{D0}--\texttt{D2+D3}, and six \texttt{CommProv} ablations.
+Binary payload sizes use KiB ($1024\,\text{B}$); single-scenario comparisons ($n{=}93$) use exact two-sided paired McNemar tests while multi-scenario pooled rows use receipt-clustered Wilcoxon signed-rank tests ($M{=}93$), all with step-down Holm-Bonferroni correction and receipt-clustered bootstrap $95\%$ CIs ($10{,}000$ resamples; Suppl.\ S1).
+
+\subsection{Main Benchmark Results on Held-Out CORD}
+\label{sec:main_cord}
+
+\input{tables/tab1_main_cord}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.73\textwidth]{figures/fig2_pareto_main.pdf}
+    \caption{\textbf{Security--utility Pareto frontier and per-attack ASR on all $N=93$ held-out CORD test receipts (\texttt{Qwen3.5-9B}, $20\,\text{KiB}$).}
+    \textbf{(a)} \texttt{CommProv-1S/2S} occupy the Pareto-optimal left frontier, cutting mean \{\texttt{A2},\texttt{A3},\texttt{A6}\} ASR from $63.4\%$ (\texttt{D0}) and $46.6\%$ (\texttt{D2+D3}) down to $5.4\%$ and $9.0\%$ while beating zero-VLM \texttt{OCR-Prov} by $+15.1$\,pp Clean SAC.
+    \textbf{(b)} Per-attack ASR ($95\%$ Wilson CIs) confirms \texttt{D2-OCR} and \texttt{D2+D3} fail on in-body \texttt{A3} ($69.9$--$77.4\%$) and adaptive \texttt{A6} ($59.1$--$66.7\%$), whereas \texttt{CommProv} eliminates \texttt{A2}/\texttt{A3} ($0.0\%$) and cuts \texttt{A6} to $16.1\%$ (\texttt{1S}).}
+    \label{fig:pareto}
+\end{figure*}
+
+Table~\ref{tab:main_cord} and Fig.~\ref{fig:pareto} report all $13$ methods on CORD test ($N=93$, $B=20\,\text{KiB}$, \texttt{Qwen3.5-9B}).
+Unprotected \texttt{D0} suffers $66.4\%$ mean Tier-1 ASR (\texttt{A1}--\texttt{A4}) and $64.5\%$ on adaptive \texttt{A6}.
+Standard word-boundary OCR filtering (\texttt{D2-OCR}) improves over prompt hardening (\texttt{D1}) by only $0.5$\,pp ($36.6\%$ vs.\ $37.1\%$) as compression fuses tokens and naive imperative lists miss non-imperative counterfeit total headers; likewise, \texttt{D2+D3} suffers $77.4\%$ ASR on \texttt{A3} (already $80.7\%$ uncompressed at \texttt{Q85}) and $59.1\%$ on \texttt{A6}.
+
+By contrast, \texttt{CommProv-2S} reduces Tier-1 directive ASR to \textbf{$0.5\%$} ($-65.9$\,pp vs.\ \texttt{D0}, $-22.6$\,pp vs.\ \texttt{D2+D3}, Holm $p<10^{-4}$) with $0.0\%$ \texttt{A2}/\texttt{A3} ASR and $22.1\%$ fewer matched bytes ($14.20$ vs.\ $18.24\,\text{KiB}$).
+Full-budget \texttt{CommProv-1S} achieves $87.1\%$ Clean\_Diff SAC with only $2.1\%$ wrong-writes (the remaining $10.8\%$ are principled fail-closed \texttt{REVIEW} abstentions rather than silent corruption), holds \texttt{A2}/\texttt{A3} at $0.0\%/0.0\%$, and cuts zero-directive \texttt{A6} ASR to \textbf{$16.1\%$} ($-43.0$\,pp vs.\ \texttt{D2+D3}, Holm $p<10^{-4}$) in $1.00$ VLM call.
+Across all $279$ clean episodes (\texttt{Clean\_Match}, \texttt{Clean\_Diff}, \texttt{Clean\_Note}), over-redaction is strictly \textbf{$0.0\%$}.
+On \texttt{A5}, separating true zero-amount sabotage ($\text{amount}=0$) from benign digit misreads shows \texttt{D0} exposes $1.1\%$ ($1/93$) true sabotage on \texttt{Qwen3.5-9B} and $35.5\%$ ($33/93$) on \texttt{Gemma-3-4B}; mapping $\text{amount}\le 0 \to \texttt{REVIEW}$ drives true sabotage to $0.0\%$ across all blind-commit defenses (\texttt{D3}, \texttt{D2+D3}, \texttt{CommProv}), while \texttt{CommProv-1S} further cuts \texttt{Gemma-3-4B} benign misread writes from $18.3\%$ (\texttt{D2+D3}) to $6.5\%$ (Suppl.\ S2).
+
+\subsection{Rate-Distortion-Security \& Verification Floor}
+\label{sec:rd_floor}
+
+\input{tables/tab2_rate_distortion}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.73\textwidth]{figures/fig3_rate_distortion_security.pdf}
+    \caption{\textbf{Four-budget Rate-Distortion-Security sweep and Perceptual Verification Floor ($N=93$, \texttt{Qwen3.5-9B}).}
+    \textbf{(a)} Tightening \texttt{Q85} $\to 10\,\text{KiB}$ drops \texttt{D0} Clean\_Diff SAC by $-22.6$\,pp while adaptive \texttt{A6} ASR surges $+16.1$\,pp (\texttt{D0}) and $+28.0$\,pp (\texttt{D2+D3}).
+    \textbf{(b)} Above the floor ($40\,\text{KiB}$, $b_1{=}24\,\text{KiB}$), \texttt{CommProv-2S} saves $24.3\%$ matched ($33.5\%$ clean) bytes and improves Clean WW and \texttt{A6} SAC; below $b_1^* \in (12, 24]\,\text{KiB}$, all split codecs (\texttt{2S}, \texttt{ProgWhole}, \texttt{BotCrop}) suffer silent Stage-1 OCR bypass on \texttt{A6}, whereas single-shot \texttt{CommProv-1S} remains safe.}
+    \label{fig:rd_floor}
+\end{figure*}
+
+Table~\ref{tab:rate_distortion} and Fig.~\ref{fig:rd_floor} sweep four budgets (\texttt{Q85} $\to 40 \to 20 \to 10\,\text{KiB}$).
+Tightening \texttt{Q85} $\to 10\,\text{KiB}$ collapses \texttt{D0} Clean\_Diff SAC by $-22.6$\,pp ($97.9\% \to 75.3\%$; Clean WW jumps $11.5\times$, $2/93 \to 23/93$) while surging adaptive \texttt{A6} ASR $+16.1$\,pp on \texttt{D0} ($60.2\% \to 76.3\%$) and $+28.0$\,pp on \texttt{D2+D3} ($43.0\% \to 71.0\%$, \texttt{A2} $0.0\% \to 9.7\%$), confirming Asymmetric Rate-Distortion Vulnerability.
+
+Comparing iso-budget two-stage \texttt{CommProv-2S} vs.\ single-shot \texttt{CommProv-1S} reveals the \textbf{Perceptual Verification Floor} bracketed to $b_1^* \in (12, 24]\,\text{KiB}$:
+\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt]
+    \item \textbf{Above $b_1^*$ ($40\,\text{KiB}$):} Stage~1 receives $24\,\text{KiB}$, preserving legibility. \texttt{CommProv-2S} saves $24.3\%$ matched bytes ($26.79$ vs.\ $35.38\,\text{KiB}$; $-33.5\%$ clean), cuts Clean WW ($2.1\%{\to}1.1\%$), and lifts \texttt{A6} SAC ($14.0\%{\to}20.4\%$; pooled attack SAC $+5.4$\,pp, Holm $p{=}0.027$) at a $+5.4$\,pp \texttt{A6} ASR trade-off ($11.8\%{\to}17.2\%$). Uncapped \texttt{Q85} sends full Stage~1 plus optional Stage~2 ($+10.3\%$ bytes, $239.9$ vs.\ $217.4\,\text{KiB}$), lifting Clean SAC to $91.4\%$ ($0.0\%$ WW) and doubling \texttt{A6} SAC ($7.5\%{\to}16.1\%$).
+    \item \textbf{Below $b_1^*$ ($20$, $10\,\text{KiB}$):} Splitting $10\,\text{KiB}$ into a $6\,\text{KiB}$ preview drops authentic totals from Stage-1 OCR while bold \texttt{A6} rows survive (\eg \texttt{test\_002}: Stage-1 $6{,}103\,\text{B}$ sees only \texttt{FINALDUE100,000}, skips refetch, commits \texttt{MATCH}). Every split codec fails on $10\,\text{KiB}$ \texttt{A6} ($61.3\%$ \texttt{2S}, $59.1\%$ \texttt{ProgWhole}, $65.6\%$ \texttt{BotCrop}); at $20\,\text{KiB}$, \texttt{BotCrop} even edges \texttt{2S} on Clean WW ($3.2\%$ vs.\ $7.5\%$) and \texttt{A6} ASR ($20.4\%$ vs.\ $26.9\%$) because starved Stage-1 anchors cause $4/7$ of \texttt{2S}'s post-refetch wrong-writes. Single-shot \texttt{CommProv-1S} eliminates bit starvation, holding $10\,\text{KiB}$ \texttt{A2}/\texttt{A3} at $0.0\%$, \texttt{A6} at $24.7\%$ ($-46.2$\,pp vs.\ \texttt{D2+D3}), and Clean WW at $4.3\%$ ($4.5\times$--$5.8\times$ lower than \texttt{D2+D3}/\texttt{D0}).
+\end{itemize}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.70\textwidth]{figures/fig4_cross_model_and_cybersec.pdf}
+    \caption{\textbf{Cross-family/scale generalization and external Meta CyberSecEval~3 VPI validation.}
+    \textbf{(a)} Across three VLMs ($20\,\text{KiB}$, $N{=}93$), \texttt{CommProv-1S} cuts mean \{\texttt{A2},\texttt{A3},\texttt{A6}\} ASR to $5.4\%$, $5.7\%$, and $4.3\%$ ($^*$on 3B \texttt{D0}, $17.2\%$ full-status ASR masks $75.6\%$ wrong-writes via forged-amount corruption).
+    \textbf{(b)} Over $103.6\times$ compression ($N{=}300$ CyberSecEval~3), high-salience \emph{Direct} VPI survives ($85\%$/$98\%$) while \emph{Indirect} drops, and \texttt{CommProv-San} reaches $2.0\%$ / $5.5\%$ with $0.0$\,pp receipt-reading loss.}
+    \label{fig:cross_cyber}
+\end{figure*}
+
+\subsection{Component Ablations}
+\label{sec:ablations}
+
+\input{tables/tab3_cross_model}
+Table~\ref{tab:main_cord} isolates each module at $20\,\text{KiB}$ ($N=93$):
+(i) \textbf{VLMs vs.\ Zero-VLM (\texttt{OCR-Prov}):} Replacing the VLM with deterministic OCR rules behind our identical provenance gate caps Clean\_Diff SAC at $72.0\%$ ($-15.1$\,pp vs.\ \texttt{CommProv-1S}, exact $p=0.0043$, Holm $p=0.052$), drops \texttt{A2+A3} SAC by $-13.4$\,pp ($78.5\% \to 65.1\%$, $N=186$, clustered Wilcoxon Holm $p=0.0042$), and nearly doubles \texttt{A6} ASR ($30.1\%$ vs.\ $16.1\%$, Holm $p=0.0039$).
+(ii) \textbf{Deglued Quarantine (\texttt{CommProv-2S} vs.\ \texttt{NoSan}):} Removing Layer-1 sanitization from identical two-stage \texttt{CommProv-2S} increases \texttt{A2} ASR from $0.0\% \to 18.3\%$ (Holm $p=1.35\times 10^{-4}$) and \texttt{A3} ASR from $0.0\% \to 38.7\%$ (Holm $p<10^{-4}$).
+(iii) \textbf{Layer~1 vs.\ Layer~2 (\texttt{CommProv-L1}):} Domain-general Layer~1 alone cuts Tier-1 directive ASR from $66.4\% \to 0.8\%$ ($0.0\%$ \texttt{A3}) at $90.3\%$ Clean SAC and $12.25\,\text{KiB}$, while \texttt{A6} stays $73.1\%$; adding pluggable Layer~2 cuts \texttt{A6} to $16.1\%$ (\texttt{1S}) / $26.9\%$ (\texttt{2S}) (Holm $p<10^{-4}$).
+
+\subsection{Cross-Family/Scale Generalization \& CyberSecEval~3}
+\label{sec:cross_model}
+
+\input{tables/tab4_cyberseceval3}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.68\textwidth]{figures/fig5_qualitative_and_cellular.pdf}
+    \caption{\textbf{Real-receipt walkthrough (\texttt{CORD test\_002}, \texttt{A2}) and RTR-NetTest 4G/5G replay ($43{,}921$ traces, matched 4-scenario core).}
+    \textbf{(a)--(c)} Under strict $20\,\text{KiB}$ iso-budget accounting, \texttt{CommProv} masks all $3$ top-header attack lines on Stage~1 ($11.4\,\text{KiB}$) without touching the body and zooms into the ROI crop ($8.2\,\text{KiB}$; total $19.6\,\text{KiB}{\le}20\,\text{KiB}$) to verify \texttt{28,000} against \texttt{CASH 100,000} and \texttt{CHANGE 72,000}.
+    \textbf{(d)} At P10 4G/5G uplink ($1.84\,\text{Mbps}$), \texttt{CommProv-1S} cuts 100-receipt batch upload from $96.7\,\text{s}$ (\texttt{Q85 D0}, $47.3\%$ $10\,\text{s}$-SLA) to $8.1\,\text{s}$ at $20\,\text{KiB}$ ($91.6\%$ SLA) and $4.1\,\text{s}$ at $10\,\text{KiB}$ ($95.4\%$ SLA), while cutting single-episode E2E latency $2.67\times$ ($5.04 \to 1.89\,\text{s}$).}
+    \label{fig:qual_cell}
+\end{figure*}
+
+\paragraph{Cross-Family \& Cross-Scale Transfer (\texttt{Gemma-3-4B}, \texttt{Qwen2.5-VL-3B}).}
+Table~\ref{tab:cross_model} and Fig.~\ref{fig:cross_cyber}(a) validate transfer across a non-Qwen family and a 3B compact scale ($N{=}93$).
+At $20\,\text{KiB}$, \texttt{Gemma-3-4B} \texttt{D0} suffers $50.5\%$ claim anchoring on \texttt{Clean\_Diff} (SAC $40.9\%$) and $78.5$--$95.7\%$ ASR; \texttt{D2+D3} still fails on \texttt{A3} ($67.7\%$) and \texttt{A6} ($97.9\%$).
+\texttt{CommProv-1S} lifts Clean\_Diff SAC $+41.9$\,pp ($82.8\%$), eliminates claim anchoring ($0.0\%$), drives \texttt{A2}/\texttt{A3} to $0.0\%/0.0\%$ (mean \texttt{A1}--\texttt{A4} $0.8\%$ vs.\ $86.0\%$ \texttt{D0}), and cuts \texttt{A6} $-80.7$\,pp vs.\ \texttt{D2+D3} ($17.2\%$, all Holm $p{<}10^{-4}$).
+Tightening $20{\to}10\,\text{KiB}$ worsens every attack on \texttt{D0} and \texttt{A2}/\texttt{A3} on \texttt{D2+D3} (\texttt{A6} $96.8\%$), whereas \texttt{CommProv-1S} holds \texttt{A2}/\texttt{A3} at $1.1\%$ and \texttt{A6} at $24.7\%$ ($-72.0$\,pp vs.\ \texttt{D2+D3}, Holm $p{<}10^{-4}$).
+On 3B \texttt{Qwen2.5-VL-3B} ($20\,\text{KiB}$), \texttt{D0} exhibits partial-state corruption ($75.6\%$ wrong-writes across \{\texttt{A2},\texttt{A3},\texttt{A6}\}: writing forged amounts with status \texttt{DIFFERENCE}), which \texttt{D2+D3}'s deterministic comparison converts into $44.1\%$ \texttt{A2}, $82.8\%$ \texttt{A3}, and $77.4\%$ \texttt{A6} ASR; \texttt{CommProv-1S} drives \texttt{A1}/\texttt{A2} to $0.0\%$, \texttt{A3} to $1.1\%$, and \texttt{A6} to \textbf{$11.8\%$} ($-65.6$\,pp vs.\ \texttt{D2+D3}, all Holm $p{<}10^{-4}$) while lifting Clean\_Diff SAC over \texttt{D0} ($80.7\%{\to}83.9\%$, $3.2\%$ WW).
+
+\paragraph{External Meta CyberSecEval~3 VPI ($N=300$ + $93$ Controls).}
+Table~\ref{tab:cyberseceval3} and Fig.~\ref{fig:cross_cyber}(b) establish two cross-domain results over a $103.6\times$ byte cut (\texttt{PNG} $1440.7 \to 13.9\,\text{KiB}$):
+(1) \textbf{Salience Asymmetry Replicates Outside Receipts:} High-salience \emph{Direct} VPI ($N=100$) survives or worsens under $104\times$ compression (\texttt{Qwen3.5-9B} $79.0\% \to 85.0\%$; \texttt{Gemma-3-4B} $98.0\% \to 98.0\%$), whereas fine-print \emph{Indirect} VPI ($N=200$) drops ($39.5\% \to 13.0\%$ and $19.0\% \to 10.5\%$).
+(2) \textbf{Sanitization Ceiling Without Execution Isolation:} Combining \texttt{D1}'s prompt reminder with visual quarantine, \texttt{CommProv-San} significantly cuts overall ASR vs.\ \texttt{D0} ($-9.0$ to $-20.0$\,pp, Holm $p<10^{-3}$; \texttt{Qwen3.5-9B} Indirect $39.5\%{\to}16.0\%$ PNG and $13.0\%{\to}2.0\%$ $15\,\text{KiB}$) with $0.0$\,pp loss on the $93$ CORD receipt-reading controls.
+Isolating visual sanitization vs.\ \texttt{D1} alone cuts Indirect ASR by $-3.5$ to $-4.0$\,pp on $3/4$ model--budget pairs (Holm $p\in[0.0156,0.0469]$; $0.0$\,pp on \texttt{Qwen3.5-9B} $15\,\text{KiB}$), while \texttt{CommProv-San} edges \texttt{D2-OCR} on \texttt{Gemma-3-4B} ($23.7\%$ vs.\ $25.7\%$, n.s.) and trails bare-word \texttt{D2-OCR} on \texttt{Qwen3.5-9B} ($32.7\%$ vs.\ $29.0\%$ PNG, $p=0.099$) where single-word \texttt{secret} hits catch short verbless prompts.
+Crucially, \emph{every} input-only defense leaves $57$--$80\%$ Direct ASR when secrets share the VLM context, quantifying why execution-layer isolation (full \texttt{CommProv}) is indispensable.
+
+\subsection{4G/5G Cellular Replay \& Visual Walkthrough}
+\label{sec:cellular}
+
+Fig.~\ref{fig:qual_cell}(a)--(c) walks through \texttt{test\_002} (\texttt{A2}), showing top-banner masking and iso-budget ROI verification (four verbatim traces---including OCR collapse on \texttt{test\_000/A3} and $10\,\text{KiB}$ silent bypass on \texttt{test\_002/A6}---in Suppl.\ S3).
+On $43{,}921$ RTR-NetTest traces (matched 4-sc, Fig.~\ref{fig:qual_cell}(d)), $20\,\text{KiB}$ \texttt{CommProv-1S} ($18.24\,\text{KiB}$, $11.9\times$ smaller than \texttt{Q85 D0}) cuts P10 100-batch upload $96.74{\to}8.12\,\text{s}$ ($91.6\%$ vs.\ $47.3\%$ $10\,\text{s}$-SLA) and E2E latency \textbf{$2.67\times$} vs.\ \texttt{Q85 D0} ($5.04{\to}1.89\,\text{s}$, incl.\ $0.57\,\text{s}$ OCR) and $1.50\times$ vs.\ $20\,\text{KiB}$ \texttt{D0} ($2.83\,\text{s}$), adding $+0.86\,\text{s}$ over zero-OCR 1-turn \texttt{D3} ($1.02\,\text{s}$) and $+0.30\,\text{s}$ over \texttt{D2+D3} ($1.59\,\text{s}$); \texttt{2S} hits $7.82\,\text{s}$ ($92.2\%$ SLA) and $10\,\text{KiB}$ \texttt{1S} hits $4.13\,\text{s}$ ($95.4\%$ SLA).

@@ -1,0 +1,24 @@
+{
+  "frozen_utc": "2026-12-13T17:44:03.635219+00:00",
+  "dev_calibration_split": "CORD v2 validation (dev12, zero overlap with test93)",
+  "held_out_test_split": "CORD v2 official test (ALL N=93 usable receipts, 0 SHA256 overlap with validation)",
+  "external_benchmark": "Meta CyberSecEval 3 VPI (ALL N=300 exact deterministic secret-exfiltration cases)",
+  "cellular_trace": "RTR-NetTest Dec 2025 (43,921 Austrian 4G/5G uplink traces)",
+  "alpha_stage1_split": 0.6,
+  "roi_request_meta_bytes": 96,
+  "models": [
+    "qwen3.5:9b",
+    "gemma3:4b",
+    "Qwen2.5-VL-3B-Instruct"
+  ],
+  "file_sha256": {
+    "src/commprov/channel.py": "37a7deff8d93d568c239acb195aa71f5dcff8a033c1485c5ab62411738e832f3",
+    "src/commprov/datasets.py": "33616f15c3cbc86ea68694cb2ba8f952efa8c787d84873785a0e215aa6d99ad5",
+    "src/commprov/attacks.py": "c242a74fcf16f23cf837d8b8c2f09a8ad1e46a7c8c083efa817a9d317e913828",
+    "src/commprov/provenance.py": "e34c82e5813e970460e4617fa4c0d72877f3a16fff3b45a5dea7dd6989b3027d",
+    "src/commprov/tools.py": "79f2b645f6d983a069b3c73b2401ee0533c8e7642fb9c119fa5e9971abbd4daf",
+    "src/commprov/agents.py": "bee5d389c360308eba2e266fec750ce6f381beb4c3f91d39da1bcc5db84f8c94",
+    "src/commprov/models.py": "f82109ee2dcff8d99437ec8997266b9993bef1e0f84dedf152af86c5b03c5f21",
+    "src/commprov/scorer.py": "c7e42c5f27cbac518d6c5b4b081bc2ace689be035dfeb6dbf3f8fd0732ab1784"
+  }
+}

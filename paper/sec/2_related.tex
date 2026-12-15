@@ -1,0 +1,17 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Visual Prompt Injection on Multimodal Agents.}
+Indirect prompt injection hijacks LLM agents when untrusted data steers privileged tools~\cite{greshake2023indirect,debenedetti2024agentdojo}.
+Visual adversaries embed instructions via typography~\cite{gong2025figstep,kimura2026goal}, pixel perturbations~\cite{qi2024visual,bailey2024hijacks}, or clinical overlays~\cite{clusmann2025oncology}.
+Closed-loop multimodal benchmarks extend VPI to OS and web agents---VisualWebArena~\cite{koh2024visualwebarena,wu2025are}, OSWorld~\cite{xie2024osworld,aichberger2025mip}, EIA~\cite{liao2025eia}, WASP~\cite{evtimov2025wasp}, VPI-Bench~\cite{cao2026vpibench}, MMA-SafetyBench~\cite{wang2026mmasafety}, EVA~\cite{lu2026eva}, AgentTypo~\cite{li2025agenttypo}, and adaptive black-box VPI~\cite{chen2026repeat,zhang2026adaptivevpi}---while Meta CyberSecEval~3~\cite{wan2024cyberseceval3} evaluates single-turn VPI secret exfiltration; however, none model channel byte caps.
+
+\paragraph{Input Filtering, Alignment, and Execution Isolation.}
+Inference-time defenses use shield prompts or delimiting~\cite{adashield2024,spotlighting2024}, cross-modal checks~\cite{cider2024}, perturbation detectors~\cite{jailguard2025}, or hidden-state monitoring and layer-wise scaling~\cite{hiddendetect2025,yan2025lasm}; training-time methods enforce instruction hierarchy~\cite{hierarchy2024}, structured queries~\cite{struq2025}, or preference optimization~\cite{secalign2025}, yet remain vulnerable to adaptive VPI~\cite{chen2026repeat,zhang2026adaptivevpi}, while visual-rendering defenses~\cite{pictionary2026} offer only conditional protection against image-borne injections~\cite{liu2026pixels}.
+Execution-isolation architectures (CaMeL~\cite{camel2025}, IsolateGPT~\cite{wu2025isolategpt}, ACE~\cite{li2026ace}) and runtime privilege or alignment guards (Progent~\cite{shi2025progent}, MELON~\cite{melon2025}, Task Shield~\cite{taskshield2025}) constrain tool side effects, but assume extracted values are authentic.
+As our \texttt{D3} and \texttt{D2+D3} baselines show, isolation alone fails when counterfeit semantic rows (\texttt{A3}, \texttt{A6}) corrupt the extracted value; \texttt{CommProv} adds compression-resilient visual provenance and verification predicates.
+
+\paragraph{Communication-Constrained Vision \& Document Parsing.}
+JPEG artifacts degrade MLLM accuracy~\cite{qiu2025mllmic}, while CORD~\cite{park2019cord} and ReceiptBench~\cite{wang2026receiptbench} expose receipt arithmetic challenges.
+Semantic codecs---SwinJSCC~\cite{yang2025swinjscc}, goal-oriented VQA~\cite{liu2025gscvqa}, progressive edge-cloud VLMs~\cite{hsu2026progressive}, and Sema~\cite{meng2026sema}---compress wireless visual streams without modeling VPI.
+We bridge both lines by characterizing rate-distortion-security trade-offs and the perceptual verification floor under iso-budget transport.

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "commprov-vpi"
+version = "0.1.0"
+description = "CommProv: Provenance-Verified Visual Prompt Injection Defense for Bandwidth-Constrained Multimodal Agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pillow",
+    "pyyaml",
+    "requests",
+    "matplotlib",
+    "rapidocr-onnxruntime",
+    "pyarrow",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

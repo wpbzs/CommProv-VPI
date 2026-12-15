@@ -1,0 +1,51 @@
+# Python & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Local data caches and large raw dataset downloads (reproducible via scripts/)
+data/raw/
+data/processed/
+data/cache/
+configs/
+
+# Raw episode JSONL traces (aggregated results/*.json ARE tracked for offline table/figure reproduction)
+results/cord/
+results/cyberseceval3/
+
+# LaTeX build intermediates (paper/main.pdf and vector paper/figures/*.pdf ARE tracked!)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.xdv
+paper/sec/*.aux
+paper/tables/*.aux
+paper/figures/*.png
+
+# Local convenience copies & internal workflow/audit logs (kept local, excluded from minimal GitHub release)
+CommProv_CVPR2026_Final.pdf
+CommProv_VPI_Paper.pdf
+.aris/
+idea-stage/
+review-stage/
+refine-logs/*.md
+paper/*_AUDIT.md
+paper/*_AUDIT.json
+paper/KILL_ARGUMENT.md
+paper/KILL_ARGUMENT.json
+paper/PAPER_IMPROVEMENT_LOG.md
+NARRATIVE_REPORT.md
+PAPER_ACCEPTANCE_CONTRACT.md
+PAPER_PLAN.md
+RESEARCH_BRIEF.md
+MANIFEST.md
+
+# OS files
+.DS_Store
+Thumbs.db

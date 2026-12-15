@@ -1,0 +1,13 @@
+\section{Discussion, Limitations, and Ethics}
+\label{sec:discussion}
+
+\paragraph{Adaptive \texttt{A6} Risk, Template Scope \& White-Box Bounds.}
+Tier-1 CORD attacks (\texttt{A1}--\texttt{A5}) reuse frozen calibration templates to isolate position-agnosticism and degluing resilience, whereas Tier-2 (\texttt{A6}) and Tier-3 (CyberSecEval~3) test lexical bypass and unseen templates.
+On \texttt{A6}, \texttt{CommProv-1S} routes most attacks safely to \texttt{REVIEW} ($5.4$--$14.0\%$ SAC, trading automation for zero corruption), yet $14.0\%$ (\texttt{Q85}) to $24.7\%$ ($10\,\text{KiB}$) ASR remains: $100\%$ of bypasses ($13/13$ \texttt{Q85}, $23/23$ $10\,\text{KiB}$) occur when OCR misses the authentic total and no cash--change witness survives.
+White-box adversaries could also evade Layer~2 via uncatalogued synonyms (\eg \texttt{PAYABLE}) or counterfeit trailing \texttt{CASH}/\texttt{CHANGE} rows targeting the last-row arithmetic check; closing receiver-side semantic bounds requires edge cryptographic provenance (\eg signed frames or C2PA).
+
+\paragraph{Sanitization Ceiling, Scope, and Ethics.}
+CyberSecEval~3 shows OCR masking leaves $57$--$80\%$ Direct ASR when secrets share VLM context, while blind commit alone (\texttt{D3}) fails on counterfeit rows (\texttt{A3} $77.4\%$, \texttt{A6} $59.1\%$), proving both quarantine and isolation are needed.
+Layer~1 is domain-general ($0.8\%$ Tier-1 ASR), whereas Layer~2 targets structured numeric documents; open-world VQA requires task-specific invariants.
+Further bounds include JPEG-only codecs (future work: WebP/AVIF, learned codecs~\cite{yang2025swinjscc,hsu2026progressive}), digital overlays vs.\ physical print-capture optics, OCR-evading typography or pixel attacks~\cite{qi2024visual,bailey2024hijacks}, and analytical $40\,\text{ms}$-RTT replay vs.\ live TCP/QUIC congestion.
+All runs used public data~\cite{park2019cord,wan2024cyberseceval3,rtr2025nettest} and offline open-weight models; code is released solely for defensive research.

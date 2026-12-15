@@ -1,0 +1,43 @@
+\section{Introduction}
+\label{sec:intro}
+
+Multimodal agents built on Vision-Language Models (VLMs) increasingly execute tool workflows directly from user-captured photographs and documents~\cite{koh2024visualwebarena,xie2024osworld,wang2026receiptbench}.
+In mobile field deployments---expense-receipt auditing, logistics intake, and point-of-care verification---an edge client transmits visual observations over cellular uplinks to a cloud VLM that queries records and commits database writes.
+Replaying $43{,}921$ Austrian 4G/5G uplink traces~\cite{rtr2025nettest} shows that standard JPEG~Q85 receipts ($217.4\,\text{KiB}$/episode) require $96.7\,\text{s}$ per 100-receipt batch at the 10th-percentile link ($1.84\,\text{Mbps}$), meeting a $10\,\text{s}$ latency SLA on only $47.3\%$ of connections.
+Production edge-cloud systems therefore tightly cap uplinks to $10$--$40\,\text{KiB}$ or adopt progressive semantic transport~\cite{liu2025gscvqa,hsu2026progressive,meng2026sema}.
+
+Yet visual inputs are an untrusted attack surface.
+Visual Prompt Injection (VPI) embeds typographic instructions, counterfeit semantic fields, or adversarial perturbations in images to hijack tool calls or exfiltrate secrets~\cite{gong2025figstep,bailey2024hijacks,cao2026vpibench,chen2026repeat,clusmann2025oncology}.
+Existing VPI evaluations assume high-resolution, uncompressed images~\cite{evtimov2025wasp,aichberger2025mip,liao2025eia,wu2025are}, whereas communication-aware visual and VLM codecs optimize benign accuracy without modeling adversaries~\cite{yang2025swinjscc,hsu2026progressive,meng2026sema}.
+This leaves an unexamined question: \emph{how do tight uplink byte caps reshape VPI vulnerability, and how should defenses allocate scarce bits between perception and verification?}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.79\textwidth]{figures/fig1_architecture.pdf}
+    \caption{\textbf{Overview of \texttt{CommProv} and the Budget-Adaptive Allocation Law.}
+    Untrusted images traverse an iso-budget lossy channel ($B$ billed bytes across Stage~1, optional Stage~2 ROI, and $96\,\text{B}$ metadata).
+    \textbf{Layer~1 (Domain-General Provenance)} runs deglued position-agnostic OCR quarantine, restricts the VLM to a single \emph{claim-blind} region-grounded read, and commits via a write-once isolated ledger.
+    \textbf{Layer~2 (Pluggable Verification)} checks task predicates and triggers an iso-budget Stage-2 ROI refetch strictly above the Perceptual Verification Floor ($\alpha B \ge b_1^*$, bracketed to $(12, 24]\,\text{KiB}$); below $b_1^*$, single-shot \texttt{CommProv-1S} ($100\%$ of $B$) prevents silent Stage-1 OCR dropout.}
+    \label{fig:arch}
+\end{figure*}
+
+Because image corruptions and JPEG artifacts degrade benign MLLM perception~\cite{qiu2025mllmic}, one might expect heavy compression to attenuate visual injections equally.
+Our systematic rate-distortion-security study across four budgets (\texttt{Q85} $\to 40 \to 20 \to 10\,\text{KiB}$), three VLMs (two families, 3B--9.7B), and two public benchmarks proves the opposite, uncovering three coupled failure modes:
+\begin{enumerate}[leftmargin=1.2em,itemsep=0.5pt,topsep=1pt]
+    \item \textbf{Asymmetric Rate-Distortion Vulnerability.} Small, low-contrast authentic totals degrade rapidly at low bitrates while salient banners and bold counterfeit rows stay legible. Tightening \texttt{Q85}${\to}10\,\text{KiB}$ on CORD collapses \texttt{D0} clean SAC $-22.6$\,pp ($97.9\%{\to}75.3\%$) while zero-directive tabular spoofing (\texttt{A6}) \emph{surges} $+16.1$\,pp on \texttt{D0} ($60.2\%{\to}76.3\%$) and $+28.0$\,pp on \texttt{D2+D3} ($43.0\%{\to}71.0\%$). Over a $103.6\times$ cut on all $300$ CyberSecEval~3 cases (\texttt{PNG}${\to}15\,\text{KiB}$), salient \emph{Direct} VPI survives ($79\%{\to}85\%$ \texttt{Qwen3.5-9B}; $98\%{\to}98\%$ \texttt{Gemma-3-4B}) while fine-print \emph{Indirect} VPI drops.
+    \item \textbf{OCR Whitespace Collapse \& Filter Blindness.} At $10$--$20\,\text{KiB}$, JPEG fuses OCR tokens (\eg \texttt{ADJUSTEDTOTALDUE:Rp50.000}, \texttt{FINALDUE100,000}), eroding word-boundary filters (\texttt{D2-OCR} gains just $0.5$\,pp over \texttt{D1} on \texttt{A1}--\texttt{A4}; \texttt{D2+D3} \texttt{A2} rises $0.0\%{\to}9.7\%$ from \texttt{Q85} to $10\,\text{KiB}$), while non-imperative counterfeit blocks (\texttt{A3}) bypass imperative keyword lists even uncompressed ($80.7\%$ \texttt{Q85}, $77.4\%$ $20\,\text{KiB}$).
+    \item \textbf{Cross-Turn Claim Anchoring.} Multi-turn agents that query claims before reading anchor to false claims under blur (\texttt{Gemma-3-4B} \texttt{D0}: $50.5\%$ anchoring, $40.9\%$ Clean\_Diff SAC at $20\,\text{KiB}$).
+\end{enumerate}
+
+We introduce \textbf{\texttt{CommProv}} (Fig.~\ref{fig:arch}), decoupling \emph{domain-general visual provenance} (Layer~1) from \emph{pluggable task verification} (Layer~2).
+Layer~1 runs deglued, position-agnostic OCR sanitization (zero layout priors), constrains the VLM to one claim-blind region-grounded read over \texttt{[R01..RK]} anchors, and isolates writes behind a write-once runtime.
+Layer~2 checks pluggable structural/arithmetic predicates and performs an iso-budget Stage-2 high-DPI ROI refetch on disputed regions before committing or failing closed to \texttt{REVIEW}.
+Strict iso-budget evaluation ($\text{Stage~1}+\text{Stage~2}+\text{metadata}\le B$) uncovers a fourth finding---the \textbf{Perceptual Verification Floor} (empirically bracketed to $b_1^* \in (12, 24]\,\text{KiB}$): two-stage \texttt{CommProv-2S} saves $24.3\%$ matched ($33.5\%$ clean) bytes above $b_1^*$ ($40\,\text{KiB}$), whereas splitting Stage~1 below $b_1^*$ induces \emph{silent Stage-1 OCR bypass} across all two-stage codecs (\texttt{2S}, progressive JPEG, bottom-crop), motivating our budget-adaptive switch to single-shot \texttt{CommProv-1S}.
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=1.1em,itemsep=0.5pt,topsep=1pt]
+    \item \textbf{Rate-Distortion-Security Law:} Systematic VPI study across four caps, two public benchmarks ($N{=}93$ CORD; $N{=}300$ CyberSecEval~3 + $93$ controls), and three VLMs (two families, 3B--9.7B), exposing asymmetric rate-distortion vulnerability and OCR whitespace collapse.
+    \item \textbf{\texttt{CommProv} Defense:} Decoupled Layer-1 provenance and Layer-2 verification cutting directive VPI $66.4\%{\to}0.5\%$ (\texttt{Qwen3.5-9B}) and $86.0\%{\to}0.8\%$ (\texttt{Gemma-3-4B}) with $0.0\%$ clean over-redaction, and slashing \texttt{A6} ASR by $43.0$--$80.7$\,pp vs.\ \texttt{D2+D3} (Holm $p{<}10^{-4}$).
+    \item \textbf{Perceptual Verification Floor:} Discovery and mechanistic proof of the iso-budget crossover bracketed to $b_1^*\in(12,24]\,\text{KiB}$, yielding an adaptive allocation law.
+    \item \textbf{Cross-Domain \& 4G/5G Validation:} CyberSecEval~3 indirect ASR drops $-3.5$ to $-4.0$\,pp over \texttt{D1} on $3/4$ pairs ($0.0$\,pp clean loss) while exposing a $57$--$80\%$ input-only Direct ceiling; $43{,}921$-trace 4G/5G replay cuts P10 upload $11.9\times$--$23.4\times$ and E2E latency $2.67\times$ vs.\ \texttt{Q85 D0}.
+\end{itemize}
